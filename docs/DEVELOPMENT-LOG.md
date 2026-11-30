@@ -448,3 +448,38 @@ Proceed to the next Day 7 roadmap task: define Test Case scope for each Release 
 #### Implementation Result
 
 - [x] Day 7 Minimum Release Management implementation and verification completed.
+
+### Release Test Case Scope
+
+#### Implementation
+
+- [x] Release Detail now displays Included Test Cases and Available Test Cases with TC Code, Title, Module, and Priority.
+- [x] Admin can add a Test Case to a Release scope; existing pairs are excluded from Available Test Cases and duplicate constraint errors receive explicit feedback.
+- [x] Admin can remove a scope relationship only after checking for matching Test Execution history and confirming the action.
+- [x] Remove deletes only the `release_test_cases` relationship and verifies the returned row; Execution History is never changed or deleted.
+- [x] Database foreign key restriction errors are handled as a final safeguard against removing referenced scope relationships.
+- [x] Scope loading, retry, empty states, mutation feedback, per-Release mutation locks, and stale-fetch generation guards are implemented.
+- [x] Admin scope queries do not filter unpublished Releases, Test Cases, or Modules; public visibility behavior is unchanged.
+- [x] No schema, SQL, constraint, trigger, RLS, grants, Auth, Storage, dependency, or unrelated data changes were made.
+
+#### Files
+
+- [x] `src/pages/AdminReleaseDetailPage.jsx` integrates the scope manager in the existing Release detail route.
+- [x] `src/components/ReleaseTestCaseScopeManager.jsx` implements scope list queries, Add/Remove operations, and scope-specific state protections.
+
+#### Code Review & Verification
+
+- [x] Code review checked duplicate handling, verified mutation rows, Execution History pre-check, FK restriction handling, per-Release mutation locking, and stale response protection across route changes and remounts.
+- [x] `npm run lint` passed.
+- [x] `npm run build` passed (bundle size warning: JavaScript bundle exceeds 500 kB).
+- [x] `git diff --check` result recorded after documentation update.
+
+#### Browser Testing
+
+- [x] Scenarios 1–4: Passed.
+- [ ] Scenario 5 — Remove Test Case with Execution History: Blocked / Deferred until Test Execution implementation; the feature and Execution History are not yet available.
+- [x] Scenarios 6–16: Passed.
+
+### Next Step
+
+Proceed with the next Day 7 roadmap task, Test Execution. Repeat Scenario 5 when Execution History is available.
