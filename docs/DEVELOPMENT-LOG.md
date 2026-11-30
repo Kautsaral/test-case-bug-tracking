@@ -409,4 +409,42 @@ https://github.com/Kautsaral/test-case-bug-tracking
 
 ### Next Step
 
-Proceed to Day 7: Test Execution after confirmation.
+Proceed to the next Day 7 roadmap task: define Test Case scope for each Release after confirmation.
+
+---
+
+## Day 7 — Test Execution
+
+### Minimum Release Management
+
+#### Implementation
+
+- [x] Admin Release list and Create Release form implemented.
+- [x] Protected `/admin/releases` and `/admin/releases/:id` routes added.
+- [x] Release detail and Edit Release form implemented.
+- [x] Workflow status options limited to Draft, In Testing, and Completed.
+- [x] Publish/Unpublish Release actions implemented independently from workflow status, with confirmation, feedback, and a mutation lock.
+- [x] Unpublish confirmation text corrected to display the Release application name and version dynamically.
+- [x] `prepared_by` is populated from the authenticated Admin `user.id`; no manual input is provided.
+- [x] Required fields, trimmed text, valid dates, date range, status, optional nullable fields, and database/RLS errors are handled.
+- [x] `updated_at` is not sent by frontend mutations; the database trigger manages it.
+- [x] Test Case Scope, Test Execution, Execution History, Release Report, and DOCX/PDF Export remain outside this work.
+- [x] No database, SQL, schema, RLS, grants, Auth, Storage, or dependency changes were made.
+
+#### Code Verification
+
+- [x] `npm run lint` passed.
+- [x] `npm run build` passed (bundle size warning: JavaScript bundle exceeds 500 kB).
+- [x] `git diff --check` exited with code 0 (line ending LF/CRLF warning reported for the pre-existing `.gitignore` change).
+- [x] Browser testing: all 10 reported scenarios passed.
+
+#### Browser Regression Testing — Lifecycle & Concurrency
+
+- [x] Scenario 11 — Mutation continues after unmount/remount: Passed.
+- [x] Scenario 12 — Duplicate mutation protection for the same Release after unmount/remount: Passed.
+- [x] Scenario 13 — Mutation isolation between Releases: Passed.
+- [x] Scenario 14 — Mutation error and lock cleanup, including retry after connection recovery: Passed.
+
+#### Implementation Result
+
+- [x] Day 7 Minimum Release Management implementation and verification completed.
