@@ -10,6 +10,8 @@ function AdminLayout() {
     ? "Module Management"
     : location.pathname.startsWith("/admin/test-cases")
       ? "Test Case Management"
+      : location.pathname.startsWith("/admin/releases")
+        ? "Release Management"
       : "Admin Dashboard";
 
   const navigation = [
@@ -25,6 +27,10 @@ function AdminLayout() {
     {
       label: "Test Cases",
       to: "/admin/test-cases",
+    },
+    {
+      label: "Releases",
+      to: "/admin/releases",
     },
   ];
 
