@@ -6,6 +6,8 @@ import AdminDashboardPage from "./pages/AdminDashboardPage";
 import AdminModulesPage from "./pages/AdminModulesPage";
 import AdminTestCasesPage from "./pages/AdminTestCasesPage";
 import AdminTestCaseDetailPage from "./pages/AdminTestCaseDetailPage";
+import PublicTestCasesPage from "./pages/PublicTestCasesPage";
+import PublicTestCaseDetailPage from "./pages/PublicTestCaseDetailPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -16,6 +18,8 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/test-cases" element={<PublicTestCasesPage />} />
+        <Route path="/test-cases/:id" element={<PublicTestCaseDetailPage />} />
 
         <Route path="/admin/login" element={<AdminLoginPage />} />
 

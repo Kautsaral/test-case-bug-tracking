@@ -369,6 +369,44 @@ https://github.com/Kautsaral/test-case-bug-tracking
 - [x] `npm run build` passed (bundle size warning: JavaScript bundle exceeds 500 kB).
 - [x] `git diff --check` exited with code 0 (line ending LF/CRLF warnings reported).
 
+### Test Case Publish/Unpublish & Public Visibility
+
+#### Implementation
+
+- [x] Admin Test Case list displays Published/Unpublished status.
+- [x] Admin can Publish and Unpublish Test Cases with success and error feedback.
+- [x] Publication mutation lock prevents concurrent Publish/Unpublish requests.
+- [x] Publishing a Test Case with an unpublished Module displays that it is not yet publicly visible.
+- [x] Public Test Case list and detail pages implemented at `/test-cases` and `/test-cases/:id`.
+- [x] Public navigation and homepage links direct visitors to the Test Case list.
+- [x] Public visibility requires both the Test Case and its Module to be published.
+- [x] No SQL, schema, grants, RLS, Auth, or Storage changes were made for this implementation.
+
+#### Code Review & Fixes
+
+- [x] Code review completed for publication mutation, public queries, routing, and visibility handling.
+- [x] Concurrent publication mutations prevented and mutation busy state cleanup verified.
+- [x] Public detail query no longer selects the unused `module_id` field.
+- [x] Stale detail requests are ignored when the route ID changes; prior detail data is not rendered for a new ID.
+
+#### Testing & Verification
+
+- [x] Browser testing passed for Admin Publish and Unpublish.
+- [x] Browser testing passed for a published Test Case whose Module is unpublished; it was not shown as publicly visible.
+- [x] Browser testing passed when both Test Case and Module were published.
+- [x] Browser testing passed for the Public Viewer list and direct detail navigation.
+- [x] Browser testing passed for attempts to view an unpublished Test Case or a Test Case in an unpublished Module.
+- [x] Browser testing passed for invalid UUID, missing record, and fast navigation between detail routes without showing the wrong record.
+- [x] Regression testing passed for Search, Filter, Sorting, Clear Filters, Create, Edit, and Admin Detail.
+- Delete was not tested because the feature is unavailable and outside this checkpoint.
+- [x] `npm run lint` passed.
+- [x] `npm run build` passed (bundle size warning: JavaScript bundle exceeds 500 kB).
+- [x] `git diff --check` exited with code 0 (line ending LF/CRLF warning reported).
+
+### Implementation Result
+
+- [x] Test Case Publish/Unpublish and Public Visibility implementation completed and verified.
+
 ### Next Step
 
-Proceed to Admin Test Case Publish/Unpublish and public visibility after confirmation.
+Proceed to Day 7: Test Execution after confirmation.

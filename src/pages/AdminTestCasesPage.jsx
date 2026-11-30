@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "../context/useAuth";
@@ -54,7 +54,10 @@ function AdminTestCasesPage() {
   const [form, setForm] = useState(emptyForm);
   const [editingTestCase, setEditingTestCase] = useState(null);
   const [saving, setSaving] = useState(false);
+  const publicationMutationInProgress = useRef(false);
+  const [mutatingId, setMutatingId] = useState(null);
   const [formError, setFormError] = useState("");
+  const [actionFeedback, setActionFeedback] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [moduleFilter, setModuleFilter] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("");
@@ -70,10 +73,10 @@ function AdminTestCasesPage() {
         supabase
           .from("test_cases")
           .select(
-            "id, tc_code, title, module_id, priority, description, pre_conditions, steps, expected_result, created_at, modules(name)",
+            "id, tc_code, title, module_id, priority, description, pre_conditions, steps, expected_result, created_at, is_published, modules(name, is_published)",
           )
           .order("created_at", { ascending: false }),
-        supabase.from("modules").select("id, name").order("name", { ascending: true }),
+        supabase.from("modules").select("id, name, is_published").order("name", { ascending: true }),
       ]);
 
       if (testCasesResult.error || modulesResult.error) {
@@ -169,6 +172,58 @@ function AdminTestCasesPage() {
     setSortDirection("desc");
   };
 
+  const handlePublicationToggle = async (testCase) => {
+    if (publicationMutationInProgress.current) return;
+
+    publicationMutationInProgress.current = true;
+    const nextPublishedState = !testCase.is_published;
+    setMutatingId(testCase.id);
+    setActionFeedback(null);
+
+    try {
+      const { error } = await supabase
+        .from("test_cases")
+        .update({ is_published: nextPublishedState })
+        .eq("id", testCase.id);
+
+      if (error) throw error;
+
+      const refreshed = await fetchPageData();
+      if (!refreshed) {
+        setActionFeedback({
+          type: "error",
+          message: "Status publikasi berhasil disimpan, tetapi daftar gagal diperbarui. Silakan coba refresh.",
+        });
+        return;
+      }
+
+      if (!nextPublishedState) {
+        setActionFeedback({
+          type: "success",
+          message: `${testCase.tc_code} berhasil di-unpublish.`,
+        });
+      } else if (!testCase.modules?.is_published) {
+        setActionFeedback({
+          type: "warning",
+          message: `${testCase.tc_code} berstatus published, tetapi belum dapat terlihat publik sampai Module terkait dipublikasikan.`,
+        });
+      } else {
+        setActionFeedback({
+          type: "success",
+          message: `${testCase.tc_code} berhasil dipublikasikan.`,
+        });
+      }
+    } catch (error) {
+      setActionFeedback({
+        type: "error",
+        message: getDatabaseErrorMessage(error, "mengubah status publikasi"),
+      });
+    } finally {
+      publicationMutationInProgress.current = false;
+      setMutatingId(null);
+    }
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFormError("");
@@ -246,6 +301,21 @@ function AdminTestCasesPage() {
           </button>
         </div>
       </section>
+
+      {actionFeedback && (
+        <p
+          role={actionFeedback.type === "error" ? "alert" : "status"}
+          className={`rounded-lg border p-4 text-sm ${
+            actionFeedback.type === "error"
+              ? "border-[#EE242C]/20 bg-[#EE242C]/5 text-[#EE242C]"
+              : actionFeedback.type === "warning"
+                ? "border-[#DBA111]/30 bg-[#DBA111]/10 text-slate-800"
+                : "border-green-200 bg-green-50 text-green-800"
+          }`}
+        >
+          {actionFeedback.message}
+        </p>
+      )}
 
       <section className="rounded-xl border border-[#D1D3D4] bg-white p-5 sm:p-6">
         <div className="mb-5">
@@ -507,6 +577,7 @@ function AdminTestCasesPage() {
                   <th scope="col" className="px-5 py-3 sm:px-6">Test Case</th>
                   <th scope="col" className="px-5 py-3">Module</th>
                   <th scope="col" className="px-5 py-3">Priority</th>
+                  <th scope="col" className="px-5 py-3">Publication</th>
                   <th scope="col" className="px-5 py-3 text-right sm:px-6">Actions</th>
                 </tr>
               </thead>
@@ -525,14 +596,38 @@ function AdminTestCasesPage() {
                         {testCase.priority}
                       </span>
                     </td>
+                    <td className="px-5 py-4">
+                      <div className="space-y-1.5">
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${testCase.is_published ? "bg-green-50 text-green-700" : "bg-slate-100 text-slate-600"}`}>
+                          {testCase.is_published ? "Published" : "Unpublished"}
+                        </span>
+                        {testCase.is_published && !testCase.modules?.is_published && (
+                          <p className="max-w-xs text-xs leading-5 text-[#8A6500]">
+                            Module belum published; Test Case belum terlihat publik.
+                          </p>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-5 py-4 sm:px-6">
-                      <div className="flex justify-end">
+                      <div className="flex justify-end gap-2">
                         <Link
                           to={`/admin/test-cases/${testCase.id}`}
                           className="rounded-md border border-[#034694]/20 px-2.5 py-1.5 text-xs font-semibold text-[#034694] hover:bg-[#034694]/5"
                         >
                           View
                         </Link>
+                        <button
+                          type="button"
+                          onClick={() => handlePublicationToggle(testCase)}
+                          disabled={mutatingId !== null}
+                          className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${testCase.is_published ? "border-[#D1D3D4] text-slate-700 hover:bg-slate-50" : "border-[#034694]/20 text-[#034694] hover:bg-[#034694]/5"}`}
+                        >
+                          {mutatingId === testCase.id
+                            ? "Saving..."
+                            : testCase.is_published
+                              ? "Unpublish"
+                              : "Publish"}
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleEdit(testCase)}
