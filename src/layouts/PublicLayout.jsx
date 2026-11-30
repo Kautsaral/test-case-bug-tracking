@@ -33,12 +33,9 @@ function PublicLayout({ children }) {
               Overview
             </NavLink>
 
-            <a
-              href="/#test-cases"
-              className={navLinkClass({ isActive: false })}
-            >
+            <NavLink to="/test-cases" className={navLinkClass}>
               Test Cases
-            </a>
+            </NavLink>
 
             <a href="/#bugs" className={navLinkClass({ isActive: false })}>
               Bug Reports

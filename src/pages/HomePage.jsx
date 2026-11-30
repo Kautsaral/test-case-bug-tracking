@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import PublicLayout from "../layouts/PublicLayout";
 
 function HomePage() {
@@ -20,12 +22,12 @@ function HomePage() {
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <a
-              href="#test-cases"
+            <Link
+              to="/test-cases"
               className="rounded-lg bg-[#034694] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#023574]"
             >
               Explore Test Cases
-            </a>
+            </Link>
 
             <a
               href="#bugs"
@@ -48,6 +50,12 @@ function HomePage() {
           <p className="mt-2 text-sm leading-6 text-slate-600">
             Browse published test cases and review their testing scenarios.
           </p>
+          <Link
+            to="/test-cases"
+            className="mt-4 inline-flex text-sm font-semibold text-[#034694] hover:underline"
+          >
+            Browse published Test Cases
+          </Link>
         </div>
 
         <div
