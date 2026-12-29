@@ -443,6 +443,9 @@ function AdminReleaseDetailPage() {
                 <div><h2 className="font-semibold text-slate-900">Release Actions</h2><p className="mt-1 text-xs text-slate-500">Workflow status and publication are managed independently.</p></div>
                 <div className="flex flex-wrap gap-2"><button type="button" onClick={beginEdit} disabled={mutationBusy} className="rounded-lg border border-[#D1D3D4] px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Edit Release</button><button type="button" onClick={handlePublicationToggle} disabled={mutationBusy} className="rounded-lg border border-[#034694]/20 px-3 py-2 text-sm font-semibold text-[#034694] hover:bg-[#034694]/5 disabled:cursor-not-allowed disabled:opacity-50">{publicationBusy ? "Saving..." : release.is_published ? "Unpublish" : "Publish"}</button></div>
               </section>
+              <Link to={`/admin/test-executions?release=${encodeURIComponent(release.id)}`} className="inline-flex rounded-lg bg-[#034694] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#023875]">
+                Record or View Test Executions
+              </Link>
               <ReleaseTestCaseScopeManager key={release.id} releaseId={release.id} />
             </>
           )}

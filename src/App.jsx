@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 
 import HomePage from "./pages/HomePage";
 import AdminLoginPage from "./pages/AdminLoginPage";
@@ -8,12 +8,18 @@ import AdminTestCasesPage from "./pages/AdminTestCasesPage";
 import AdminTestCaseDetailPage from "./pages/AdminTestCaseDetailPage";
 import AdminReleasesPage from "./pages/AdminReleasesPage";
 import AdminReleaseDetailPage from "./pages/AdminReleaseDetailPage";
+import AdminTestExecutionsPage from "./pages/AdminTestExecutionsPage";
 import PublicTestCasesPage from "./pages/PublicTestCasesPage";
 import PublicTestCaseDetailPage from "./pages/PublicTestCaseDetailPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminLayout from "./layouts/AdminLayout";
+
+function AdminTestExecutionsRoute() {
+  const location = useLocation();
+  return <AdminTestExecutionsPage key={location.search} />;
+}
 
 function App() {
   return (
@@ -33,6 +39,7 @@ function App() {
             <Route path="test-cases/:id" element={<AdminTestCaseDetailPage />} />
             <Route path="releases" element={<AdminReleasesPage />} />
             <Route path="releases/:id" element={<AdminReleaseDetailPage />} />
+            <Route path="test-executions" element={<AdminTestExecutionsRoute />} />
           </Route>
         </Route>
 
