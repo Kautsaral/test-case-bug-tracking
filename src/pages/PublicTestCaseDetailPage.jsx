@@ -5,6 +5,26 @@ import PublicLayout from "../layouts/PublicLayout";
 import { supabase } from "../lib/supabase";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const executionStatuses = ["Passed", "Failed", "Blocked"];
+const executionPageSize = 500;
+
+function getExecutionCursor(execution) {
+  return { executedAt: execution.executed_at, createdAt: execution.created_at, id: execution.id };
+}
+
+function applyExecutionCursor(query, cursor) {
+  if (!cursor) return query;
+  const { executedAt, createdAt, id } = cursor;
+  return query.or(`executed_at.lt.${executedAt},and(executed_at.eq.${executedAt},created_at.lt.${createdAt}),and(executed_at.eq.${executedAt},created_at.eq.${createdAt},id.lt.${id})`);
+}
+
+function formatExecutionDate(value) {
+  if (!value) return "Not available";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Not available"
+    : date.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+}
 
 function DetailField({ label, children }) {
   return (
@@ -27,6 +47,16 @@ function PublicTestCaseDetailPage() {
   const [notFound, setNotFound] = useState(false);
   const [stateId, setStateId] = useState(null);
   const activeRequestId = useRef(0);
+  const [executions, setExecutions] = useState([]);
+  const [executionLoading, setExecutionLoading] = useState(true);
+  const [executionError, setExecutionError] = useState("");
+  const [executionStateId, setExecutionStateId] = useState(null);
+  const [executionHasMore, setExecutionHasMore] = useState(false);
+  const [executionLoadingMore, setExecutionLoadingMore] = useState(false);
+  const [executionPageError, setExecutionPageError] = useState("");
+  const activeExecutionRequestId = useRef(0);
+  const executionCursor = useRef(null);
+  const executionPageBusy = useRef(false);
 
   const fetchTestCase = useCallback(async () => {
     const requestId = ++activeRequestId.current;
@@ -74,6 +104,109 @@ function PublicTestCaseDetailPage() {
     }
   }, [id]);
 
+  const fetchPublicExecutions = useCallback(async () => {
+    const requestId = ++activeExecutionRequestId.current;
+    setExecutionStateId(id);
+    setExecutions([]);
+    setExecutionError("");
+    setExecutionPageError("");
+    setExecutionLoadingMore(false);
+    setExecutionHasMore(false);
+    executionCursor.current = null;
+    executionPageBusy.current = false;
+
+    if (!uuidPattern.test(id ?? "")) {
+      setExecutionLoading(false);
+      return;
+    }
+
+    setExecutionLoading(true);
+    try {
+      const query = applyExecutionCursor(
+        supabase
+          .from("test_executions")
+          .select(`
+            id, test_case_id, release_id, status, actual_result,
+            execution_notes, executed_at, created_at,
+            release_test_cases!execution_release_scope_fk!inner(
+              releases!inner(application_name, version, is_published),
+              test_cases!inner(id, is_published, modules!inner(is_published))
+            )
+          `)
+          .eq("test_case_id", id)
+          .eq("release_test_cases.releases.is_published", true)
+          .eq("release_test_cases.test_cases.is_published", true)
+          .eq("release_test_cases.test_cases.modules.is_published", true)
+          .in("status", executionStatuses)
+          .order("executed_at", { ascending: false })
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false }),
+        null,
+      );
+      const { data, error } = await query.limit(executionPageSize);
+      if (requestId !== activeExecutionRequestId.current) return;
+      if (error) throw error;
+      const page = data ?? [];
+      setExecutions(page);
+      executionCursor.current = page.length ? getExecutionCursor(page[page.length - 1]) : null;
+      setExecutionHasMore(page.length === executionPageSize);
+    } catch (error) {
+      if (requestId !== activeExecutionRequestId.current) return;
+      console.error("Failed to load public Test Execution history:", error);
+      setExecutionError("Gagal memuat Execution History publik. Silakan coba kembali.");
+    } finally {
+      if (requestId === activeExecutionRequestId.current) setExecutionLoading(false);
+    }
+  }, [id]);
+
+  const loadMorePublicExecutions = useCallback(async () => {
+    if (executionPageBusy.current || executionLoadingMore || !executionHasMore || !executionCursor.current) return;
+    const requestId = activeExecutionRequestId.current;
+    const cursor = executionCursor.current;
+    executionPageBusy.current = true;
+    setExecutionLoadingMore(true);
+    setExecutionPageError("");
+    try {
+      const query = applyExecutionCursor(
+        supabase
+          .from("test_executions")
+          .select(`
+            id, test_case_id, release_id, status, actual_result,
+            execution_notes, executed_at, created_at,
+            release_test_cases!execution_release_scope_fk!inner(
+              releases!inner(application_name, version, is_published),
+              test_cases!inner(id, is_published, modules!inner(is_published))
+            )
+          `)
+          .eq("test_case_id", id)
+          .eq("release_test_cases.releases.is_published", true)
+          .eq("release_test_cases.test_cases.is_published", true)
+          .eq("release_test_cases.test_cases.modules.is_published", true)
+          .in("status", executionStatuses)
+          .order("executed_at", { ascending: false })
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false }),
+        cursor,
+      );
+      const { data, error } = await query.limit(executionPageSize);
+      if (requestId !== activeExecutionRequestId.current) return;
+      if (error) throw error;
+      const page = data ?? [];
+      setExecutions((current) => [...current, ...page]);
+      if (page.length) executionCursor.current = getExecutionCursor(page[page.length - 1]);
+      setExecutionHasMore(page.length === executionPageSize);
+    } catch (error) {
+      if (requestId !== activeExecutionRequestId.current) return;
+      console.error("Failed to load next public Test Execution history page:", error);
+      setExecutionPageError("Gagal memuat halaman berikutnya. Silakan coba kembali.");
+    } finally {
+      if (requestId === activeExecutionRequestId.current) {
+        executionPageBusy.current = false;
+        setExecutionLoadingMore(false);
+      }
+    }
+  }, [executionHasMore, executionLoadingMore, id]);
+
   useEffect(() => {
     let effectIsActive = true;
     queueMicrotask(() => {
@@ -85,6 +218,18 @@ function PublicTestCaseDetailPage() {
       activeRequestId.current += 1;
     };
   }, [fetchTestCase]);
+
+  useEffect(() => {
+    let effectIsActive = true;
+    queueMicrotask(() => {
+      if (effectIsActive) fetchPublicExecutions();
+    });
+
+    return () => {
+      effectIsActive = false;
+      activeExecutionRequestId.current += 1;
+    };
+  }, [fetchPublicExecutions]);
 
   const isCurrentRouteState = stateId === id;
 
@@ -151,6 +296,43 @@ function PublicTestCaseDetailPage() {
                 <DetailField label="Steps">{testCase.steps}</DetailField>
                 <DetailField label="Expected Result">{testCase.expected_result}</DetailField>
               </dl>
+            </section>
+
+            <section className="space-y-4 rounded-xl border border-[#D1D3D4] bg-white p-5 sm:p-7">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">Execution History</h2>
+                <p className="mt-1 text-sm text-slate-500">Published executions for this Test Case.</p>
+              </div>
+              {executionLoading || executionStateId !== id ? (
+                <p className="py-6 text-center text-sm text-slate-500">Loading Execution History...</p>
+              ) : executionError ? (
+                <div className="rounded-lg border border-[#EE242C]/20 bg-[#EE242C]/5 p-4">
+                  <p role="alert" className="text-sm text-[#EE242C]">{executionError}</p>
+                  <button type="button" onClick={fetchPublicExecutions} className="mt-3 text-sm font-semibold text-[#034694] hover:underline">Try again</button>
+                </div>
+              ) : executions.length === 0 ? (
+                <p className="rounded-lg bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">No published executions are available for this Test Case.</p>
+              ) : (
+                <ol className="space-y-3">
+                  {executions.map((execution) => (
+                    <li key={execution.id} className="rounded-lg border border-[#D1D3D4] p-4 sm:p-5">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-slate-900">{execution.release_test_cases?.releases?.application_name} · Version {execution.release_test_cases?.releases?.version}</p>
+                          <p className="mt-1 text-xs text-slate-500">Executed {formatExecutionDate(execution.executed_at)}</p>
+                        </div>
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${execution.status === "Passed" ? "bg-green-50 text-green-700" : execution.status === "Failed" ? "bg-[#EE242C]/10 text-[#EE242C]" : "bg-[#DBA111]/10 text-[#8A6500]"}`}>{execution.status}</span>
+                      </div>
+                      <div className="mt-4 space-y-3">
+                        <DetailField label="Actual Result">{execution.actual_result}</DetailField>
+                        {execution.execution_notes?.trim() && <DetailField label="Execution Notes">{execution.execution_notes}</DetailField>}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {executionPageError && <div><p role="alert" className="text-sm text-[#EE242C]">{executionPageError}</p><button type="button" onClick={loadMorePublicExecutions} disabled={executionLoadingMore} className="mt-2 text-sm font-semibold text-[#034694] hover:underline">Retry next page</button></div>}
+              {!executionError && !executionLoading && executionStateId === id && executionHasMore && <div className="text-center"><button type="button" onClick={loadMorePublicExecutions} disabled={executionLoadingMore} className="rounded-lg border border-[#034694]/20 px-4 py-2 text-sm font-semibold text-[#034694] disabled:opacity-50">{executionLoadingMore ? "Loading more..." : "Load more executions"}</button></div>}
             </section>
           </>
         ) : null}

@@ -477,9 +477,35 @@ Proceed to the next Day 7 roadmap task: define Test Case scope for each Release 
 #### Browser Testing
 
 - [x] Scenarios 1–4: Passed.
-- [ ] Scenario 5 — Remove Test Case with Execution History: Blocked / Deferred until Test Execution implementation; the feature and Execution History are not yet available.
+- [x] Scenario 5 — Remove Test Case with Execution History: Passed after Test Execution became available (browser result reported by the user).
 - [x] Scenarios 6–16: Passed.
 
-### Next Step
+### Test Execution
 
-Proceed with the next Day 7 roadmap task, Test Execution. Repeat Scenario 5 when Execution History is available.
+#### Implementation
+
+- [x] Protected `/admin/test-executions` route and Admin navigation implemented; Release Detail links to the Test Execution page.
+- [x] Admin can create executions only from the selected Release scope. Status is limited to Passed, Failed, or Blocked; Actual Result is required and Execution Notes are optional.
+- [x] `executed_by` is populated from the authenticated Admin. Editing changes the result fields while preserving the original `executed_at` and `executed_by`.
+- [x] Execution records have no Delete action; corrections use Edit and the execution history remains available.
+- [x] Admin Execution History supports server-side search by TC Code/title and filters by Release, Test Case, status, and execution date.
+- [x] Previous/Next navigation uses cached pages and keyset pagination ordered by `executed_at DESC`, `created_at DESC`, and `id DESC`; changing filters resets the page cache.
+- [x] Latest Execution is determined by the existing `get_latest_test_executions` RPC using deduplicated Release/Test Case pairs in batches of at most 500. RPC results are cached and matched by `execution_id`; failed pairs can be retried.
+- [x] Admin and Public Execution History queries follow the composite relationship `test_executions → release_test_cases → releases/test_cases`; nested Test Case search and nested rendering use the junction relation.
+- [x] Public Execution History follows Model A inherited publication: the Release, Test Case, and Module must all be published. Public queries retain inner joins and publication filters; no RLS policy was changed.
+- [x] Public history includes loading, error/retry, empty state, keyset pagination, and stale-response guards.
+- [x] The Latest RPC, composite index, and database configuration were already available; this frontend implementation did not change SQL, schema, RLS, Auth, Storage, or dependencies.
+
+#### Code Verification
+
+- [x] `npm run lint` passed.
+- [x] `npm run build` passed (JavaScript bundle size warning: 603.09 kB, above the 500 kB warning threshold).
+- [x] `git diff --check` passed for tracked changes and the relevant untracked Day 7 source file. Git reported an LF/CRLF conversion warning; no whitespace errors were reported.
+
+#### Browser Testing
+
+- [x] User confirmed that all Day 7 browser testing scenarios passed. This entry records the user's confirmation; browser testing was not rerun during documentation finalization.
+
+### Day 7 Test Execution Result
+
+- [x] Admin Test Execution, Latest RPC integration, nested relation correction, and Public Execution History implementation recorded as complete based on the implementation and verification results above.
