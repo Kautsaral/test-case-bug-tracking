@@ -544,3 +544,36 @@ Proceed to the next Day 7 roadmap task: define Test Case scope for each Release 
 - [x] Closed without Resolution was rejected by validation.
 - [x] Deleting a Bug with an attachment was rejected by the foreign key and the error was displayed correctly.
 - [x] These runtime results were confirmed by the user; they were not rerun during this documentation update.
+
+### Admin Bug Kanban Board
+
+#### Implementation
+
+- [x] Added List and Board modes to the existing protected `/admin/bugs` page; switching to Board resets and hides the List-only Status filter.
+- [x] Board displays the four database statuses (`Open`, `In Progress`, `Ready for Retest`, and `Closed`), including empty columns, with counts and cards keyed by Bug ID.
+- [x] Board supports server-side Bug Code/title search and Severity, Release, and Test Case filters; Release, Test Case, and assignee labels reuse the references already loaded by the page.
+- [x] Board loads all matching Bugs in ordered keyset batches of 250 and displays data only after all batches succeed; stale requests are ignored and failures offer retry.
+- [x] Status changes use a pessimistic Supabase update that sends only `status`, verifies the returned Bug ID and status, updates the Board and open detail, and invalidates the List page cache.
+- [x] Per-Bug status mutation locks, loading/error/empty feedback, keyboard-visible focus, and responsive horizontal Board scrolling were added. Closing a Bug without Resolution is blocked and directs Admin to Edit.
+- [x] No dependency, route, database, SQL, RLS, GRANT, Auth, or Storage changes were made.
+
+#### Code Verification
+
+- [x] `npm run lint` passed.
+- [x] `npm run build` passed (638.81 kB JavaScript bundle; above the 500 kB warning threshold and recorded as an optimization note, not a build failure).
+- [x] `git diff --check` passed.
+
+#### Browser Verification
+
+- [x] User confirmed all 10 functional Admin Bug Kanban browser scenarios passed:
+  1. List mode remains usable and switching to Board resets and hides the List-only Status filter.
+  2. All four status columns remain visible, including empty columns.
+  3. Board counts match the filtered results and update after a status change.
+  4. Board loads matching Bugs beyond the first List page without duplicate cards.
+  5. Bug Code/title search works on Board.
+  6. Severity filter works on Board.
+  7. Release filter works on Board.
+  8. Test Case filter works on Board.
+  9. Selecting a card opens its existing Bug detail.
+  10. Status update, failure handling, mutation locking, return-to-List freshness, loading/empty/error/retry states, and responsive layout work as expected.
+- [x] User separately confirmed browser testing passed for the Release and Test Case separator/fallback mojibake correction. This result covers the character rendering fix.
