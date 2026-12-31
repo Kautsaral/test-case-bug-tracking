@@ -9,6 +9,7 @@ import AdminTestCaseDetailPage from "./pages/AdminTestCaseDetailPage";
 import AdminReleasesPage from "./pages/AdminReleasesPage";
 import AdminReleaseDetailPage from "./pages/AdminReleaseDetailPage";
 import AdminTestExecutionsPage from "./pages/AdminTestExecutionsPage";
+import AdminBugsPage from "./pages/AdminBugsPage";
 import PublicTestCasesPage from "./pages/PublicTestCasesPage";
 import PublicTestCaseDetailPage from "./pages/PublicTestCaseDetailPage";
 import NotFoundPage from "./pages/NotFoundPage";
@@ -40,6 +41,7 @@ function App() {
             <Route path="releases" element={<AdminReleasesPage />} />
             <Route path="releases/:id" element={<AdminReleaseDetailPage />} />
             <Route path="test-executions" element={<AdminTestExecutionsRoute />} />
+            <Route path="bugs" element={<AdminBugsPage />} />
           </Route>
         </Route>
 
