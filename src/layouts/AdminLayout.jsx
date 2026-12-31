@@ -14,6 +14,8 @@ function AdminLayout() {
         ? "Release Management"
       : location.pathname.startsWith("/admin/test-executions")
         ? "Test Executions"
+      : location.pathname.startsWith("/admin/bugs")
+        ? "Bug Management"
       : "Admin Dashboard";
 
   const navigation = [
@@ -37,6 +39,10 @@ function AdminLayout() {
     {
       label: "Test Executions",
       to: "/admin/test-executions",
+    },
+    {
+      label: "Bug Reports",
+      to: "/admin/bugs",
     },
   ];
 
